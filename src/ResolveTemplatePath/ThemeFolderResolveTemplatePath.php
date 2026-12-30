@@ -11,6 +11,7 @@ use League\Plates\Template\Name;
 use League\Plates\Template\ResolveTemplatePath;
 use Nip\View\Utilities\Backtrace;
 use Twig\Environment;
+
 use function count;
 use function dirname;
 use function is_array;
@@ -244,8 +245,11 @@ class ThemeFolderResolveTemplatePath implements ResolveTemplatePath
             }
         }
 
-        throw new TemplateNotFound($name, $paths,
-            'View [' . $name . '] not found in paths [' . implode(', ', $paths) . '].');
+        throw new TemplateNotFound(
+            $name,
+            $paths,
+            'View [' . $name . '] not found in paths [' . implode(', ', $paths) . '].'
+        );
     }
 
     /**
