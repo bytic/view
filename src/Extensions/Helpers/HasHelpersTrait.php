@@ -38,9 +38,21 @@ trait HasHelpersTrait
      */
     public function getFunction($name)
     {
+        $this->initFormFunctions((string) $name);
         $this->initFunctionHelper($name);
 
         return parent::getFunction($name);
+    }
+
+    /**
+     * The functions form_start(), form_row() and so on come from bytic/form, if it is installed.
+     */
+    private function initFormFunctions(string $name): void
+    {
+        $extension = '\Nip\Form\View\FormViewExtension';
+        if (0 === strpos($name, 'form_') && !$this->doesFunctionExist($name) && class_exists($extension)) {
+            $this->loadExtension(new $extension());
+        }
     }
 
     /**

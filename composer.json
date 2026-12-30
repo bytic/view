@@ -25,7 +25,8 @@
     "twig/twig": "^3.4.3"
   },
   "suggest": {
-    "twig/twig": "Needed to render Twig templates with TwigView or ViewFactory::createWithTwig()"
+    "twig/twig": "Needed to render Twig templates",
+    "bytic/form": "Adds form_start(), form_row() and Symfony's other form functions to the templates"
   },
   "minimum-stability": "dev",
   "prefer-stable": true,
