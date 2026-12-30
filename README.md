@@ -11,3 +11,14 @@ ByTIC View component
 [![Quality Score](https://img.shields.io/scrutinizer/g/bytic/view.svg?style=flat-square)](https://scrutinizer-ci.com/g/bytic/view)
 [![StyleCI](https://styleci.io/repos/118474281/shield?branch=master)](https://styleci.io/repos/118474281)
 [![Total Downloads](https://img.shields.io/packagist/dt/bytic/view.svg?style=flat-square)](https://packagist.org/packages/bytic/view)
+
+## Twig templates
+
+Views render League Plates templates by default. They can also render Twig templates:
+
+```php
+$view = (new \Nip\View\ViewFactory())->createWithTwig('/path/to/templates');
+echo $view->render('/pages/home', ['name' => 'John']);
+```
+
+See [TWIG.md](TWIG.md).

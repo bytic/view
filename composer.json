@@ -21,7 +21,11 @@
   },
   "require-dev": {
     "bytic/http": "^0.9 || ^1.0 |^2.0",
-    "bytic/phpqatools": "^1.0"
+    "bytic/phpqatools": "^1.0",
+    "twig/twig": "^3.4.3"
+  },
+  "suggest": {
+    "twig/twig": "Needed to render Twig templates with TwigView or ViewFactory::createWithTwig()"
   },
   "minimum-stability": "dev",
   "prefer-stable": true,
