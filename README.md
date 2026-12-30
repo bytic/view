@@ -14,9 +14,11 @@ ByTIC View component
 
 ## Twig templates
 
-Views render League Plates templates by default. They can also render Twig templates:
+Views render League Plates templates by default. They can also render Twig templates, next to the Plates ones or instead of them:
 
 ```php
+$view->load('/pages/home.html.twig'); // in a normal view, for example with a Plates layout
+
 $view = (new \Nip\View\ViewFactory())->createWithTwig('/path/to/templates');
 echo $view->render('/pages/home', ['name' => 'John']);
 ```

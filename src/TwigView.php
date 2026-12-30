@@ -6,6 +6,7 @@ namespace Nip\View;
 
 use Nip\View\Adapters\TwigAdapter;
 use Nip\View\ResolveTemplatePath\ThemeFolderResolveTemplatePath;
+use Twig\Environment;
 use Twig\TwigFunction;
 
 /**
@@ -38,6 +39,11 @@ class TwigView extends View
     public function getAdapter(): TwigAdapter
     {
         return $this->adapter;
+    }
+
+    public function getTwig(): Environment
+    {
+        return $this->adapter->getEngine();
     }
 
     /**

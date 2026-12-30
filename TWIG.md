@@ -1,10 +1,49 @@
 # Twig templates
 
-Views render League Plates templates by default, and that does not change. A view can also render Twig templates. This needs Twig in your application:
+Views render League Plates templates by default, and that does not change. The same view can also render Twig templates. This needs Twig in your application:
 
 ```bash
 composer require twig/twig
 ```
+
+## Both in the same view
+
+Put a `.html.twig` or `.twig` file in the folders of your views, and load it by its name:
+
+```php
+$view->load('/pages/home');            // home.php, or else home.html.twig or home.twig
+$view->load('/pages/home.html.twig');  // always the Twig one
+```
+
+If one path has both, the `.php` file is used, so existing pages do not change. The order of the paths goes first, so a theme can replace a Plates template with a Twig one.
+
+Each kind can load the other, and a layout of one kind can hold a page of the other:
+
+```twig
+{# layouts/default.html.twig, with a content block in PHP or Twig #}
+<title>{{ title }}</title>
+{{ render('content') }}
+{{ load('/modules/menu', {item: 'home'}) }}
+```
+
+```php
+<?php $this->load('/modules/menu.html.twig', ['item' => 'home']) ?>
+```
+
+In a Twig template, `layout()`, `section()` and the functions of the view work as in Plates. If Twig or a bundle has a function with the same name, use `view`: `{{ view.url('home') }}`.
+
+`extends`, `include` and `block` work between Twig templates only.
+
+The view uses the first of these that exists:
+
+1. the environment given to `$view->setTwig($twig)`
+2. the `twig` service of the application
+3. the environment of TwigBundle, with its extensions, globals and `@Bundle` templates (needs `bytic/application` 2.1)
+4. a new environment, with the options in the config key `view.twig`
+
+With `bytic/form` 2.2, both kinds of templates also have `form_start()`, `form_row()` and Symfony's other form functions.
+
+The rest of this page is about views that use Twig for all their templates.
 
 ## Creating a Twig view
 
@@ -40,8 +79,8 @@ The array under `twig` holds the options of `Twig\Environment`. `createWithPlate
 - Output is escaped. Use the `raw` filter for a helper or function that returns HTML.
 - Template names start at the root of the paths. In Plates templates, a name without a leading `/` is relative to the calling file.
 - `{{ load('/pages/menu', {item: 'home'}) }}` returns the template instead of printing it. Twig's `include()` works too.
-- A Twig template cannot load a Plates template, or the other way round. Create a view for each engine.
-- For layouts, use Twig's `extends` and `block`. Plates methods such as `make()`, `layout()` and `section()` are not available.
+- A view made with `createWithTwig()` only has Twig templates. Use a normal view to mix them, see above.
+- For layouts in such a view, use Twig's `extends` and `block`.
 
 ## Adapters
 

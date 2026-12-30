@@ -27,6 +27,7 @@ class View extends Engine implements ViewInterface, ArrayAccess
     use Traits\HasPathsTrait;
 
     use Traits\HasRequestTrait;
+    use Traits\HasTwigTrait;
     use ViewLegacyTrait;
 
     protected $helpers = [];

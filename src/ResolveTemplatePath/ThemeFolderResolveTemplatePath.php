@@ -10,6 +10,7 @@ use League\Plates\Exception\TemplateNotFound;
 use League\Plates\Template\Name;
 use League\Plates\Template\ResolveTemplatePath;
 use Nip\View\Utilities\Backtrace;
+use Twig\Environment;
 use function count;
 use function dirname;
 use function is_array;
@@ -77,6 +78,16 @@ class ThemeFolderResolveTemplatePath implements ResolveTemplatePath
             return $name;
         }
         [$namespace, $view] = $this->parseName($name);
+
+        if ($this->isTwigName($name)) {
+            // Twig names always start at the root of the paths
+            $path = $this->findTwig($name);
+            if ($path === null) {
+                throw new TemplateNotFound($name, $this->paths[$namespace] ?? [], 'View [' . $name . '] not found.');
+            }
+
+            return $path;
+        }
 
         if (self::MAIN_NAMESPACE == $namespace && $this->isRelativeView($view)) {
             return $this->findRelativePathView($view);
@@ -226,12 +237,13 @@ class ThemeFolderResolveTemplatePath implements ResolveTemplatePath
     {
         $paths = (array)$paths;
         foreach ($paths as $path) {
-            $file = $this->getViewFilename($name);
-            $viewPath = $path . '/' . $file;
-            if (file_exists($viewPath)) {
-                return $viewPath;
+            foreach ($this->getViewFilenames($name) as $file) {
+                if (file_exists($path . '/' . $file)) {
+                    return $path . '/' . $file;
+                }
             }
         }
+
         throw new TemplateNotFound($name, $paths,
             'View [' . $name . '] not found in paths [' . implode(', ', $paths) . '].');
     }
@@ -268,5 +280,52 @@ class ThemeFolderResolveTemplatePath implements ResolveTemplatePath
     public function getPaths()
     {
         return $this->paths;
+    }
+
+    /**
+     * The file of a Twig template, or null when there is none.
+     *
+     * @param string $name layouts/default.html.twig, /layouts/default, theme::header or @theme/header.html.twig
+     */
+    public function findTwig(string $name): ?string
+    {
+        if (preg_match('#^@([^/]+)/(.+)$#', $name, $matches)) {
+            $name = $matches[1] . static::HINT_PATH_DELIMITER . $matches[2];
+        }
+        $namespace = self::MAIN_NAMESPACE;
+        if ($this->hasNamespaceInformation($name)) {
+            [$namespace, $name] = explode(static::HINT_PATH_DELIMITER, $name, 2);
+        }
+        foreach ($this->paths[$namespace] ?? [] as $path) {
+            foreach ($this->getTwigFilenames(ltrim($name, '/')) as $file) {
+                if (is_file($path . '/' . $file)) {
+                    return $path . '/' . $file;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * In the same folder, a Plates template goes before a Twig template.
+     *
+     * @return string[]
+     */
+    protected function getViewFilenames($name): array
+    {
+        $files = [$this->getViewFilename($name)];
+
+        return class_exists(Environment::class) ? array_merge($files, $this->getTwigFilenames((string) $name)) : $files;
+    }
+
+    private function getTwigFilenames(string $name): array
+    {
+        return $this->isTwigName($name) ? [$name] : [$name . '.html.twig', $name . '.twig'];
+    }
+
+    private function isTwigName($name): bool
+    {
+        return is_string($name) && '.twig' === substr($name, -5);
     }
 }

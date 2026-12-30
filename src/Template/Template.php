@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Nip\View\Template;
 
+use InvalidArgumentException;
+use League\Plates\Exception\TemplateNotFound;
 use Nip\View\View;
 use function array_key_exists;
 use function is_array;
@@ -22,7 +24,9 @@ class Template extends \League\Plates\Template\Template
     public function render($data = []): ?string
     {
         if (!is_string($data)) {
-            return parent::render($data);
+            $twigName = $this->twigName();
+
+            return $twigName === null ? parent::render($data) : $this->renderTwig($twigName, $data);
         }
 
         if (isset($this->sections[$data])) {
@@ -208,5 +212,38 @@ class Template extends \League\Plates\Template\Template
     public function getEngine(): View
     {
         return $this->engine;
+    }
+
+    /**
+     * The Twig template of this name, or null when it is a Plates template.
+     */
+    private function twigName(): ?string
+    {
+        $name = $this->name->getName();
+        try {
+            $path = ($this->engine->getResolveTemplatePath())($this->name);
+
+            return '.twig' === substr($path, -5) ? $path : null;
+        } catch (TemplateNotFound | InvalidArgumentException $exception) {
+            // Not in the paths of the view, but maybe in templates/ or in a bundle. Otherwise parent::render() reports it
+            $name = ltrim($name, '/');
+            $isFound = '.twig' === substr($name, -5) && $this->engine->getTwigLoader()->hasFallback($name);
+
+            return $isFound ? $name : null;
+        }
+    }
+
+    private function renderTwig(string $name, array $data): string
+    {
+        $this->data($data);
+        $content = $this->engine->getTwigLoader()->render($this->engine->getTwig(), $this, $name);
+        if (!isset($this->layoutName)) {
+            return $content;
+        }
+
+        $layout = $this->engine->make($this->layoutName);
+        $layout->sections = array_merge($this->sections, ['content' => $content]);
+
+        return $layout->render($this->layoutData);
     }
 }
