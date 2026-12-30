@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Nip\View\Adapters;
 
 use League\Plates\Engine;
+use Nip\View\View;
 
 /**
  * Adapter for League Plates template engine.
- * 
+ *
  * This adapter wraps the League Plates Engine to implement the common
  * EngineAdapterInterface, enabling backward compatibility while preparing
  * for potential engine switching.
@@ -61,7 +62,10 @@ class PlatesAdapter implements EngineAdapterInterface
     {
         if ($namespace !== null) {
             $this->engine->addFolder($namespace, $directory);
+        } elseif ($this->engine instanceof View) {
+            $this->engine->addPath($directory);
         } else {
+            // A plain Plates engine has a single directory
             $this->engine->setDirectory($directory);
         }
     }

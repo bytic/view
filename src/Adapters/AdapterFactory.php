@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Nip\View\Adapters;
 
+use InvalidArgumentException;
 use League\Plates\Engine as PlatesEngine;
+use LogicException;
 use Twig\Environment as TwigEnvironment;
 use Twig\Loader\FilesystemLoader;
 
 /**
  * Factory for creating engine adapters.
- * 
+ *
  * This factory creates the appropriate adapter based on configuration
  * or detection of available dependencies.
  */
@@ -35,9 +37,10 @@ class AdapterFactory
             case 'twig':
                 return self::createTwigAdapter($engine, $options);
             case 'plates':
-            default:
                 return self::createPlatesAdapter($engine, $options);
         }
+
+        throw new InvalidArgumentException('Unknown template engine [' . $type . '].');
     }
 
     /**
@@ -55,9 +58,9 @@ class AdapterFactory
 
         $directory = $options['directory'] ?? null;
         $fileExtension = $options['fileExtension'] ?? 'php';
-        
+
         $platesEngine = new PlatesEngine($directory, $fileExtension);
-        
+
         return new PlatesAdapter($platesEngine);
     }
 
@@ -71,12 +74,11 @@ class AdapterFactory
     public static function createTwigAdapter($engine = null, array $options = []): TwigAdapter
     {
         if ($engine instanceof TwigEnvironment) {
-            // Extract the loader if possible
-            $loader = $engine->getLoader();
-            if ($loader instanceof FilesystemLoader) {
-                return new TwigAdapter($engine, $loader);
-            }
             return new TwigAdapter($engine);
+        }
+
+        if (!class_exists(TwigEnvironment::class)) {
+            throw new LogicException('Twig is not installed. Run: composer require twig/twig');
         }
 
         $loader = new FilesystemLoader();
@@ -91,7 +93,7 @@ class AdapterFactory
         ], $twigOptions);
 
         $twig = new TwigEnvironment($loader, $twigOptions);
-        
+
         return new TwigAdapter($twig, $loader);
     }
 
@@ -106,7 +108,7 @@ class AdapterFactory
         if ($engine instanceof TwigEnvironment) {
             return 'twig';
         }
-        
+
         if ($engine instanceof PlatesEngine) {
             return 'plates';
         }

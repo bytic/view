@@ -6,7 +6,7 @@ namespace Nip\View\Adapters;
 
 /**
  * Interface for template engine adapters.
- * 
+ *
  * This interface abstracts the underlying template engine (Plates, Twig, etc.)
  * to allow for backward-compatible engine switching.
  */

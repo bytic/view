@@ -20,14 +20,14 @@ class AdapterFactoryTest extends AbstractTest
     public function testCreatePlatesAdapterByType()
     {
         $adapter = AdapterFactory::create('plates');
-        
+
         self::assertInstanceOf(PlatesAdapter::class, $adapter);
     }
 
     public function testCreateTwigAdapterByType()
     {
         $adapter = AdapterFactory::create('twig');
-        
+
         self::assertInstanceOf(TwigAdapter::class, $adapter);
     }
 
@@ -35,7 +35,7 @@ class AdapterFactoryTest extends AbstractTest
     {
         $engine = new PlatesEngine();
         $adapter = AdapterFactory::create('plates', $engine);
-        
+
         self::assertInstanceOf(PlatesAdapter::class, $adapter);
         self::assertSame($engine, $adapter->getEngine());
     }
@@ -45,7 +45,7 @@ class AdapterFactoryTest extends AbstractTest
         $loader = new FilesystemLoader();
         $engine = new Environment($loader);
         $adapter = AdapterFactory::create('twig', $engine);
-        
+
         self::assertInstanceOf(TwigAdapter::class, $adapter);
         self::assertSame($engine, $adapter->getEngine());
     }
@@ -54,7 +54,7 @@ class AdapterFactoryTest extends AbstractTest
     {
         $engine = new PlatesEngine();
         $adapter = AdapterFactory::create(null, $engine);
-        
+
         self::assertInstanceOf(PlatesAdapter::class, $adapter);
     }
 
@@ -63,7 +63,7 @@ class AdapterFactoryTest extends AbstractTest
         $loader = new FilesystemLoader();
         $engine = new Environment($loader);
         $adapter = AdapterFactory::create(null, $engine);
-        
+
         self::assertInstanceOf(TwigAdapter::class, $adapter);
     }
 
@@ -73,9 +73,9 @@ class AdapterFactoryTest extends AbstractTest
             'directory' => TEST_FIXTURE_PATH . '/views',
             'fileExtension' => 'phtml',
         ];
-        
+
         $adapter = AdapterFactory::createPlatesAdapter(null, $options);
-        
+
         self::assertInstanceOf(PlatesAdapter::class, $adapter);
         self::assertEquals('phtml', $adapter->getFileExtension());
     }
@@ -89,11 +89,11 @@ class AdapterFactoryTest extends AbstractTest
                 'debug' => true,
             ],
         ];
-        
+
         $adapter = AdapterFactory::createTwigAdapter(null, $options);
-        
+
         self::assertInstanceOf(TwigAdapter::class, $adapter);
-        
+
         // Verify directory was added
         self::assertTrue($adapter->exists('test'));
     }
@@ -101,7 +101,14 @@ class AdapterFactoryTest extends AbstractTest
     public function testDefaultToPlatesWhenNoTypeSpecified()
     {
         $adapter = AdapterFactory::create();
-        
+
         self::assertInstanceOf(PlatesAdapter::class, $adapter);
+    }
+
+    public function testUnknownTypeThrows()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        AdapterFactory::create('blade');
     }
 }

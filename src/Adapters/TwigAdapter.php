@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Nip\View\Adapters;
 
 use Twig\Environment;
+use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFunction;
 
 /**
  * Adapter for Symfony Twig template engine.
- * 
+ *
  * This adapter wraps the Twig Environment to implement the common
  * EngineAdapterInterface, enabling backward compatibility while providing
  * Twig functionality.
@@ -40,11 +41,23 @@ class TwigAdapter implements EngineAdapterInterface
      */
     public function __construct(?Environment $twig = null, ?FilesystemLoader $loader = null)
     {
+        if ($twig === null) {
+            $this->loader = $loader ?? new FilesystemLoader();
+            $this->twig = new Environment($this->loader, ['autoescape' => 'html', 'strict_variables' => false]);
+
+            return;
+        }
+
+        $this->twig = $twig;
+        $current = $twig->getLoader();
+        if ($loader === null && $current instanceof FilesystemLoader) {
+            $loader = $current;
+        }
         $this->loader = $loader ?? new FilesystemLoader();
-        $this->twig = $twig ?? new Environment($this->loader, [
-            'autoescape' => 'html',
-            'strict_variables' => false,
-        ]);
+        if ($this->loader !== $current) {
+            // Keep the templates of the given environment, and add the paths of this adapter
+            $twig->setLoader(new ChainLoader([$current, $this->loader]));
+        }
     }
 
     /**
@@ -52,13 +65,7 @@ class TwigAdapter implements EngineAdapterInterface
      */
     public function render(string $name, array $data = []): string
     {
-        // Ensure the template name has the correct extension
-        $extension = '.' . $this->fileExtension;
-        if (substr($name, -strlen($extension)) !== $extension) {
-            $name .= $extension;
-        }
-        
-        return $this->twig->render($name, $data);
+        return $this->twig->render($this->withExtension($name), $data);
     }
 
     /**
@@ -66,13 +73,7 @@ class TwigAdapter implements EngineAdapterInterface
      */
     public function exists(string $name): bool
     {
-        // Ensure the template name has the correct extension
-        $extension = '.' . $this->fileExtension;
-        if (substr($name, -strlen($extension)) !== $extension) {
-            $name .= $extension;
-        }
-        
-        return $this->loader->exists($name);
+        return $this->twig->getLoader()->exists($this->withExtension($name));
     }
 
     /**
@@ -82,6 +83,11 @@ class TwigAdapter implements EngineAdapterInterface
     {
         // In Twig, folders are namespaces
         $this->loader->addPath($directory, $name);
+        if ($fallback) {
+            foreach ($this->loader->getPaths() as $path) {
+                $this->loader->addPath($path, $name);
+            }
+        }
     }
 
     /**
@@ -137,5 +143,12 @@ class TwigAdapter implements EngineAdapterInterface
     public function getLoader(): FilesystemLoader
     {
         return $this->loader;
+    }
+
+    protected function withExtension(string $name): string
+    {
+        $extension = '.' . $this->fileExtension;
+
+        return substr($name, -strlen($extension)) === $extension ? $name : $name . $extension;
     }
 }

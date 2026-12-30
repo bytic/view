@@ -4,131 +4,112 @@ declare(strict_types=1);
 
 namespace Nip\View;
 
+use InvalidArgumentException;
 use Nip\View\Adapters\AdapterFactory;
-use Nip\View\Adapters\EngineAdapterInterface;
 
 /**
- * Class ViewFactory.
- * 
- * Factory for creating View instances with configurable template engines.
- * Supports both Plates (default) and Twig engines while maintaining
- * backward compatibility.
+ * Creates views that render Plates (default) or Twig templates.
  */
 class ViewFactory
 {
-    /**
-     * @var string Default engine type
-     */
-    protected $defaultEngine = 'plates';
+    public const ENGINE_PLATES = 'plates';
+    public const ENGINE_TWIG = 'twig';
 
     /**
-     * @var array Engine configuration options
+     * @var string
+     */
+    protected $defaultEngine = self::ENGINE_PLATES;
+
+    /**
+     * @var array
      */
     protected $engineOptions = [];
 
     /**
-     * Set the default engine type.
-     *
-     * @param string $engine Engine type ('plates' or 'twig')
+     * @param string $engine 'plates' or 'twig'
      * @return $this
      */
     public function setDefaultEngine(string $engine)
     {
         $this->defaultEngine = $engine;
+
         return $this;
     }
 
-    /**
-     * Get the default engine type.
-     *
-     * @return string
-     */
     public function getDefaultEngine(): string
     {
         return $this->defaultEngine;
     }
 
     /**
-     * Set engine configuration options.
+     * Options for the views created after this call:
+     * - directory: used when create() gets no directory
+     * - fileExtension: used when create() gets no file extension
+     * - twig: options for Twig\Environment, such as cache and debug
      *
-     * @param array $options Configuration options
      * @return $this
      */
     public function setEngineOptions(array $options)
     {
         $this->engineOptions = $options;
+
         return $this;
     }
 
-    /**
-     * Get engine configuration options.
-     *
-     * @return array
-     */
     public function getEngineOptions(): array
     {
         return $this->engineOptions;
     }
 
     /**
-     * Create a View instance.
-     *
      * @param string|null $directory Base directory for templates
-     * @param string|null $fileExtension File extension for templates
-     * @param string|null $engineType Engine type override ('plates' or 'twig')
-     * @return View
+     * @param string|null $fileExtension File extension, by default php for Plates and twig for Twig
+     * @param string|null $engineType 'plates' or 'twig', by default the default engine
      */
     public function create(?string $directory = null, ?string $fileExtension = null, ?string $engineType = null): View
     {
-        // Use default engine if not specified
-        $engineType = $engineType ?? $this->defaultEngine;
+        $directory = $directory ?? $this->engineOptions['directory'] ?? null;
+        $fileExtension = $fileExtension ?? $this->engineOptions['fileExtension'] ?? null;
+        $engineType = strtolower($engineType ?? $this->defaultEngine);
 
-        // Merge options
-        $options = $this->engineOptions;
-        if ($directory !== null) {
-            $options['directory'] = $directory;
-        }
-        if ($fileExtension !== null) {
-            $options['fileExtension'] = $fileExtension;
+        switch ($engineType) {
+            case self::ENGINE_PLATES:
+                $view = new View(null, $fileExtension ?? 'php');
+
+                return $view->setBasePath($directory);
+            case self::ENGINE_TWIG:
+                return $this->newTwigView($directory, $fileExtension, $this->engineOptions['twig'] ?? []);
         }
 
-        // For backward compatibility, always create the standard View instance
-        // The adapter infrastructure is prepared but not yet integrated into View
-        // This is the preparation step - future integration will happen when View is refactored
-        $view = new View($directory, $fileExtension ?? 'php');
-        
-        // The adapter can be created separately when needed in future phases
-        // For now, we just create the View with Plates as always
-        
-        return $view;
+        throw new InvalidArgumentException('Unknown template engine [' . $engineType . '].');
     }
 
     /**
-     * Create a View instance with Twig engine.
-     *
      * @param string|null $directory Base directory for templates
-     * @param array $twigOptions Twig-specific options
-     * @return View
+     * @param array $twigOptions Options for Twig\Environment, added to the ones from setEngineOptions()
      */
     public function createWithTwig(?string $directory = null, array $twigOptions = []): View
     {
-        $options = array_merge($this->engineOptions, [
-            'directory' => $directory,
-            'twig' => $twigOptions,
-        ]);
-
-        return $this->create($directory, 'twig', 'twig');
+        return $this->newTwigView(
+            $directory ?? $this->engineOptions['directory'] ?? null,
+            null,
+            array_merge($this->engineOptions['twig'] ?? [], $twigOptions)
+        );
     }
 
     /**
-     * Create a View instance with Plates engine (default).
-     *
      * @param string|null $directory Base directory for templates
      * @param string|null $fileExtension File extension for templates
-     * @return View
      */
     public function createWithPlates(?string $directory = null, ?string $fileExtension = null): View
     {
-        return $this->create($directory, $fileExtension ?? 'php', 'plates');
+        return $this->create($directory, $fileExtension ?? 'php', self::ENGINE_PLATES);
+    }
+
+    protected function newTwigView(?string $directory, ?string $fileExtension, array $twigOptions): TwigView
+    {
+        $adapter = AdapterFactory::createTwigAdapter(null, ['twig' => $twigOptions]);
+
+        return new TwigView($directory, $fileExtension ?? 'twig', $adapter);
     }
 }
