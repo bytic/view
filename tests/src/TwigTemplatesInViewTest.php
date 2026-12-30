@@ -19,6 +19,7 @@ class TwigTemplatesInViewTest extends AbstractTest
     /**
      * @dataProvider pages
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
     public function testPages(string $page, string $layout, string $expected)
     {
         $view = $this->view();
